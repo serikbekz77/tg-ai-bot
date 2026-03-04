@@ -43,9 +43,14 @@ class ProfileService:
             .all()
         )
         
+        # Get user's language preference (default to English)
+        language = user.language.value if user.language else "english"
+        
         result = []
         for answer in answers:
-            question = ONBOARDING_QUESTIONS[answer.question_index]["text"]
+            question_data = ONBOARDING_QUESTIONS[answer.question_index]
+            # Get question text in user's language, fallback to English
+            question = question_data.get(language, question_data.get("english", ""))
             result.append((question, answer.answer_text))
         
         return result

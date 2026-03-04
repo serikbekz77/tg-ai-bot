@@ -12,7 +12,7 @@ from bot.models import User, UserAnswer, UserState, UserLanguage
 from bot.config.questions import (
     get_question_text, 
     get_total_questions,
-    ONBOARDING_COMPLETE_MESSAGE
+    get_onboarding_complete_message
 )
 
 logger = logging.getLogger(__name__)
@@ -84,7 +84,9 @@ class OnboardingService:
         if not user.is_onboarding:
             return None
         
-        return get_question_text(user.current_question_index)
+        # Get user's language preference
+        language = user.language.value if user.language else "english"
+        return get_question_text(user.current_question_index, language)
     
     def store_answer(self, user: User, answer_text: str) -> bool:
         """
@@ -166,8 +168,10 @@ class OnboardingService:
             next_question = self.get_current_question(user)
             return next_question, False
         else:
-            # Onboarding complete - return completion message
-            return ONBOARDING_COMPLETE_MESSAGE, True
+            # Onboarding complete - return completion message in user's language
+            language = user.language.value if user.language else "english"
+            completion_message = get_onboarding_complete_message(language)
+            return completion_message, True
     
     def is_user_onboarding(self, user: User) -> bool:
         """Check if user is in onboarding state."""

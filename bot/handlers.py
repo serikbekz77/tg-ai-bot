@@ -23,6 +23,7 @@ from bot.services.onboarding import OnboardingService
 from bot.services.profile import ProfileService
 from bot.services.message_generator import MessageGenerator
 from bot.config.questions import get_question_text, LANGUAGE_SELECTION_MESSAGE
+from bot.models import UserLanguage
 
 logger = logging.getLogger(__name__)
 
@@ -191,9 +192,8 @@ async def handle_language_selection(
         return
     
     # Language selected - get first question in selected language
-    # For now, questions are in English, but we'll translate them via LLM if needed
-    # Or we can add multilingual questions later
-    first_question = get_question_text(0)
+    language_code = language.value
+    first_question = get_question_text(0, language_code)
     
     # Send confirmation and first question
     confirmation_messages = {

@@ -42,8 +42,9 @@ class User(Base):
     telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     
     # User state tracking
+    # Using native_enum=False to store as string (avoids enum value mismatches)
     state: Mapped[UserState] = mapped_column(
-        Enum(UserState), 
+        Enum(UserState, native_enum=False, length=50),
         default=UserState.ONBOARDING,
         nullable=False
     )
@@ -60,8 +61,9 @@ class User(Base):
     first_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     
     # Language preference for bot responses (Kazakh, Russian, English)
+    # Using native_enum=False to store as string (avoids enum value mismatches)
     language: Mapped[Optional[UserLanguage]] = mapped_column(
-        Enum(UserLanguage),
+        Enum(UserLanguage, native_enum=False, length=20),
         nullable=True
     )
     
