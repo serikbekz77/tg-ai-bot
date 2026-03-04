@@ -1,0 +1,70 @@
+# Vercta AI Telegram Bot - Docker Compose Configuration
+# 
+# Usage:
+#   1. Copy env.example to .env and fill in your values
+#   2. Run: docker-compose up -d
+#   3. View logs: docker-compose logs -f bot
+#   4. Stop: docker-compose down
+#
+# For production, consider using docker-compose.prod.yml
+
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: vercta_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vercta_bot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vercta_bot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Telegram Bot
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vercta_bot
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Telegram Configuration
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      
+      # Grok API Configuration  
+      GROK_API_KEY: ${GROK_API_KEY}
+      GROK_API_URL: ${GROK_API_URL:-https://api.x.ai/v1/chat/completions}
+      
+      # Database Configuration
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/vercta_bot
+      
+      # Application Settings
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SCHEDULER_CHECK_INTERVAL_MINUTES: ${SCHEDULER_CHECK_INTERVAL_MINUTES:-5}
+    
+    # For development: mount source code for hot reload
+    # volumes:
+    #   - ./bot:/app/bot:ro
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  default:
+    name: vercta_network
+
+

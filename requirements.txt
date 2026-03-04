@@ -1,0 +1,21 @@
+# Telegram Bot
+python-telegram-bot==21.3
+
+# Database
+sqlalchemy==2.0.31
+psycopg2-binary==2.9.9
+alembic==1.13.2
+
+# Environment & Configuration
+python-dotenv==1.0.1
+
+# HTTP Client
+requests==2.32.3
+
+# Scheduling
+apscheduler==3.10.4
+
+# Data Validation
+pydantic==2.8.2
+
+

@@ -1,0 +1,199 @@
+"""
+Onboarding service - manages the 10-question onboarding flow.
+Handles state transitions, answer storage, and question delivery.
+"""
+import logging
+from datetime import datetime
+from typing import Optional, Tuple
+
+from sqlalchemy.orm import Session
+
+from bot.models import User, UserAnswer, UserState
+from bot.config.questions import (
+    get_question_text, 
+    get_total_questions,
+    ONBOARDING_COMPLETE_MESSAGE
+)
+
+logger = logging.getLogger(__name__)
+
+
+class OnboardingService:
+    """
+    Manages the onboarding flow for users.
+    Tracks progress through 10 questions and stores answers.
+    """
+    
+    def __init__(self, session: Session):
+        self.session = session
+    
+    def get_or_create_user(
+        self, 
+        telegram_id: int,
+        username: Optional[str] = None,
+        first_name: Optional[str] = None
+    ) -> Tuple[User, bool]:
+        """
+        Get existing user or create new one.
+        
+        Args:
+            telegram_id: Telegram user ID
+            username: Telegram username (optional)
+            first_name: User's first name (optional)
+        
+        Returns:
+            Tuple of (User, is_new)
+        """
+        user = self.session.query(User).filter_by(telegram_id=telegram_id).first()
+        
+        if user:
+            # Update last seen
+            user.last_message_at = datetime.utcnow()
+            # Update name/username if provided
+            if username:
+                user.username = username
+            if first_name:
+                user.first_name = first_name
+            return user, False
+        
+        # Create new user
+        user = User(
+            telegram_id=telegram_id,
+            username=username,
+            first_name=first_name,
+            state=UserState.ONBOARDING,
+            current_question_index=0,
+            last_message_at=datetime.utcnow()
+        )
+        self.session.add(user)
+        self.session.flush()  # Get ID without committing
+        
+        logger.info(f"Created new user: {telegram_id}")
+        return user, True
+    
+    def get_current_question(self, user: User) -> Optional[str]:
+        """
+        Get the current question for a user in onboarding.
+        
+        Args:
+            user: User object
+        
+        Returns:
+            Question text or None if onboarding complete
+        """
+        if not user.is_onboarding:
+            return None
+        
+        return get_question_text(user.current_question_index)
+    
+    def store_answer(self, user: User, answer_text: str) -> bool:
+        """
+        Store user's answer to current question.
+        
+        Args:
+            user: User object
+            answer_text: User's answer
+        
+        Returns:
+            True if stored successfully
+        """
+        if not user.is_onboarding:
+            logger.warning(f"User {user.telegram_id} not in onboarding state")
+            return False
+        
+        if user.current_question_index >= get_total_questions():
+            logger.warning(f"User {user.telegram_id} has no more questions")
+            return False
+        
+        # Check if answer already exists (shouldn't happen, but just in case)
+        existing = self.session.query(UserAnswer).filter_by(
+            user_id=user.telegram_id,
+            question_index=user.current_question_index
+        ).first()
+        
+        if existing:
+            existing.answer_text = answer_text
+            logger.info(f"Updated answer for user {user.telegram_id}, q{user.current_question_index}")
+        else:
+            answer = UserAnswer(
+                user_id=user.telegram_id,
+                question_index=user.current_question_index,
+                answer_text=answer_text
+            )
+            self.session.add(answer)
+            logger.info(f"Stored answer for user {user.telegram_id}, q{user.current_question_index}")
+        
+        return True
+    
+    def advance_question(self, user: User) -> bool:
+        """
+        Move to next question.
+        
+        Args:
+            user: User object
+        
+        Returns:
+            True if there are more questions, False if onboarding complete
+        """
+        user.current_question_index += 1
+        user.last_message_at = datetime.utcnow()
+        
+        if user.current_question_index >= get_total_questions():
+            logger.info(f"User {user.telegram_id} completed onboarding questions")
+            return False
+        
+        return True
+    
+    def process_answer(self, user: User, answer_text: str) -> Tuple[Optional[str], bool]:
+        """
+        Process user's answer and return next question or completion status.
+        
+        Args:
+            user: User object
+            answer_text: User's answer
+        
+        Returns:
+            Tuple of (next_question_or_completion_message, is_complete)
+        """
+        # Store the answer
+        if not self.store_answer(user, answer_text):
+            return None, False
+        
+        # Advance to next question
+        has_more = self.advance_question(user)
+        
+        if has_more:
+            next_question = self.get_current_question(user)
+            return next_question, False
+        else:
+            # Onboarding complete - return completion message
+            return ONBOARDING_COMPLETE_MESSAGE, True
+    
+    def is_user_onboarding(self, user: User) -> bool:
+        """Check if user is in onboarding state."""
+        return user.is_onboarding
+    
+    def is_user_active(self, user: User) -> bool:
+        """Check if user is in active state (completed onboarding)."""
+        return user.is_active
+    
+    def get_user_by_telegram_id(self, telegram_id: int) -> Optional[User]:
+        """Get user by Telegram ID."""
+        return self.session.query(User).filter_by(telegram_id=telegram_id).first()
+    
+    def reset_onboarding(self, user: User) -> None:
+        """
+        Reset user's onboarding progress (for debugging/admin).
+        Deletes all answers and resets state.
+        """
+        # Delete existing answers
+        self.session.query(UserAnswer).filter_by(user_id=user.telegram_id).delete()
+        
+        # Reset user state
+        user.state = UserState.ONBOARDING
+        user.current_question_index = 0
+        user.profile = None
+        
+        logger.info(f"Reset onboarding for user {user.telegram_id}")
+
+
