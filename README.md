@@ -1,4 +1,4 @@
-# Vercta AI - Proactive Telegram Bot
+# Vectra AI - Proactive Telegram Bot
 
 A stateful, proactive Telegram bot that gets to know users through an onboarding conversation, builds personalized profiles, and initiates friendly check-ins throughout the day.
 
@@ -33,7 +33,7 @@ A stateful, proactive Telegram bot that gets to know users through an onboarding
 
 1. **Clone and configure**:
    ```bash
-   cd vercta-ai
+   cd Vectra-ai
    cp env.example .env
    ```
 
@@ -94,7 +94,7 @@ A stateful, proactive Telegram bot that gets to know users through an onboarding
 ## Project Structure
 
 ```
-vercta-ai/
+Vectra-ai/
 ├── bot/
 │   ├── __init__.py
 │   ├── main.py                 # Entry point

@@ -1,3 +1,3 @@
-# Vercta AI - Proactive Telegram Bot
+# Vectra AI - Proactive Telegram Bot
 
 

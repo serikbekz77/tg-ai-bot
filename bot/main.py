@@ -76,7 +76,7 @@ def main() -> None:
     """
     Main function to run the bot.
     """
-    logger.info("Starting Vercta AI Bot...")
+    logger.info("Starting Vectra AI Bot...")
     
     # Validate configuration
     if not validate_config():

@@ -1,4 +1,4 @@
-# Vercta AI Telegram Bot
+# Vectra AI Telegram Bot
 # Python 3.11 base image
 
 FROM python:3.11-slim

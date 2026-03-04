@@ -1,4 +1,4 @@
-# Vercta AI Bot - Features Documentation
+# Vectra AI Bot - Features Documentation
 
 ## Core Features
 

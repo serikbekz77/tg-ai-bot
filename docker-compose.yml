@@ -1,4 +1,4 @@
-# Vercta AI Telegram Bot - Docker Compose Configuration
+# Vectra AI Telegram Bot - Docker Compose Configuration
 # 
 # Usage:
 #   1. Copy env.example to .env and fill in your values
@@ -14,18 +14,18 @@ services:
   # PostgreSQL Database
   db:
     image: postgres:15-alpine
-    container_name: vercta_db
+    container_name: Vectra_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: vercta_bot
+      POSTGRES_DB: Vectra_bot
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d vercta_bot"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d Vectra_bot"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -35,7 +35,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: vercta_bot
+    container_name: Vectra_bot
     restart: unless-stopped
     depends_on:
       db:
@@ -49,7 +49,7 @@ services:
       GROK_API_URL: ${GROK_API_URL:-https://api.x.ai/v1/chat/completions}
       
       # Database Configuration
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/vercta_bot
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/Vectra_bot
       
       # Application Settings
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -65,6 +65,6 @@ volumes:
 
 networks:
   default:
-    name: vercta_network
+    name: Vectra_network
 
 

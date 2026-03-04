@@ -1,4 +1,4 @@
-# Vercta AI Telegram Bot - Production Docker Compose Configuration
+# Vectra AI Telegram Bot - Production Docker Compose Configuration
 #
 # Usage:
 #   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
