@@ -99,6 +99,9 @@ def main() -> None:
     application = (
         Application.builder()
         .token(bot_token)
+        .connect_timeout(30.0)  # Time to establish connection (seconds)
+        .read_timeout(30.0)     # Time to read response from Telegram API (seconds)
+        .write_timeout(30.0)    # Time to send request to Telegram API (seconds)
         .post_init(post_init)
         .post_shutdown(post_shutdown)
         .build()

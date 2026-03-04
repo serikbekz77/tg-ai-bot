@@ -4,6 +4,25 @@ These are personal/introductory questions, like meeting someone new.
 The bot acts like a friendly person getting to know the user.
 """
 
+# Language selection message
+LANGUAGE_SELECTION_MESSAGE = """Привет! 👋 Добро пожаловать!
+
+Выберите язык, на котором я буду отвечать:
+Hello! 👋 Welcome!
+
+Choose the language I will respond in:
+Сәлем! 👋 Қош келдіңіз!
+
+Мен сізге қай тілде жауап беремін, таңдаңыз:
+
+1. Қазақша / Kazakh
+2. Русский / Russian  
+3. English
+
+Просто отправьте номер (1, 2 или 3) или название языка.
+Just send the number (1, 2, or 3) or the language name.
+Тек нөмірді (1, 2 немесе 3) немесе тіл атауын жіберіңіз."""
+
 # 10 onboarding questions - conversational and friendly style
 ONBOARDING_QUESTIONS = [
     {
@@ -83,5 +102,6 @@ def get_question_text(index: int) -> str:
 def get_total_questions() -> int:
     """Get total number of onboarding questions."""
     return len(ONBOARDING_QUESTIONS)
+
 
 

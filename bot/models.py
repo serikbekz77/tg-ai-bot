@@ -17,9 +17,17 @@ from bot.database import Base
 
 class UserState(enum.Enum):
     """User state enum for tracking onboarding progress."""
+    LANGUAGE_SELECTION = "language_selection"
     ONBOARDING = "onboarding"
     ACTIVE = "active"
     INACTIVE = "inactive"
+
+
+class UserLanguage(enum.Enum):
+    """User language preference for bot responses."""
+    KAZAKH = "kazakh"
+    RUSSIAN = "russian"
+    ENGLISH = "english"
 
 
 class User(Base):
@@ -51,6 +59,12 @@ class User(Base):
     username: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     first_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     
+    # Language preference for bot responses (Kazakh, Russian, English)
+    language: Mapped[Optional[UserLanguage]] = mapped_column(
+        Enum(UserLanguage),
+        nullable=True
+    )
+    
     # Generated user profile (JSON blob)
     # Contains: personality_traits, goals, pain_points, communication_tone
     profile: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
@@ -81,6 +95,10 @@ class User(Base):
     @property
     def is_onboarding(self) -> bool:
         return self.state == UserState.ONBOARDING
+    
+    @property
+    def is_language_selection(self) -> bool:
+        return self.state == UserState.LANGUAGE_SELECTION
     
     @property
     def is_active(self) -> bool:
@@ -182,5 +200,6 @@ class ScheduledMessage(Base):
     
     def __repr__(self) -> str:
         return f"<ScheduledMessage(id={self.id}, user_id={self.user_id}, type={self.message_type}, sent={self.sent})>"
+
 
 

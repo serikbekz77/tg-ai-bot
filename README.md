@@ -4,6 +4,8 @@ A stateful, proactive Telegram bot that gets to know users through an onboarding
 
 ## Features
 
+- **Language Selection**: Users choose their preferred response language (Kazakh, Russian, English) at the start
+- **Multilingual Understanding**: Bot understands user input in any language but responds in the selected language
 - **Personalized Onboarding**: 10-question conversational flow to understand each user
 - **AI-Powered Profile Generation**: Uses Grok-3 to create detailed personality profiles
 - **Proactive Messaging**: Bot initiates conversations 3-4 times daily like a friend
@@ -132,13 +134,17 @@ Vectra-ai/
 
 ## How It Works
 
-### 1. Onboarding Flow
+### 1. Language Selection & Onboarding Flow
 
 When a user sends `/start`:
-1. Bot asks 10 conversational questions about the user
-2. Answers are stored in the database
-3. After question 10, LLM generates a structured profile
-4. User is marked as ACTIVE and receives first proactive message
+1. **Language Selection**: Bot prompts user to choose response language (Kazakh, Russian, or English)
+2. User selects language by sending 1, 2, or 3 (or language name)
+3. Bot asks 10 conversational questions about the user (in selected language)
+4. Answers are stored in the database
+5. After question 10, LLM generates a structured profile
+6. User is marked as ACTIVE and receives first proactive message
+
+**Note**: The bot understands user input in ANY language, but always responds in the user's selected language.
 
 ### 2. Profile Generation
 
@@ -168,7 +174,8 @@ When an active user sends a message:
 
 ### Users
 - `telegram_id` (PK) - Telegram user ID
-- `state` - ONBOARDING, ACTIVE, or INACTIVE
+- `state` - LANGUAGE_SELECTION, ONBOARDING, ACTIVE, or INACTIVE
+- `language` - User's preferred response language (Kazakh, Russian, English)
 - `current_question_index` - Progress through onboarding
 - `profile` (JSONB) - Generated personality profile
 - `created_at`, `last_message_at` - Timestamps
@@ -252,5 +259,6 @@ ONBOARDING_QUESTIONS = [
 ## License
 
 MIT License - see LICENSE file for details.
+
 
 

@@ -2,15 +2,33 @@
 
 ## Core Features
 
-### 1. Personalized Onboarding
+### 1. Language Selection
+
+Before onboarding begins, users select their preferred language for bot responses.
+
+**Flow:**
+1. User sends `/start` command
+2. Bot displays language selection prompt in multiple languages
+3. User selects language by sending:
+   - `1` or "Kazakh" / "Қазақша" for Kazakh
+   - `2` or "Russian" / "Русский" for Russian
+   - `3` or "English" for English
+4. Bot confirms selection and proceeds to onboarding
+
+**Behavior:**
+- Bot understands user input in ANY language (Kazakh, Russian, English, or any other)
+- Bot ALWAYS responds in the user's selected language
+- Language preference is stored and used for all future interactions
+- If user hasn't selected language, they're prompted again
+
+### 2. Personalized Onboarding
 
 The bot initiates a friendly, conversational onboarding process to understand each user.
 
 **Flow:**
-1. User sends `/start` command
-2. Bot asks 10 sequential questions in a casual, friendly tone
-3. Each answer is stored in the database with the user's telegram ID
-4. Questions cover: name/age, occupation, hobbies, relaxation preferences, goals, challenges, schedule, communication style, support preferences, and personality
+1. After language selection, bot asks 10 sequential questions in a casual, friendly tone
+2. Each answer is stored in the database with the user's telegram ID
+3. Questions cover: name/age, occupation, hobbies, relaxation preferences, goals, challenges, schedule, communication style, support preferences, and personality
 
 **Questions Topics:**
 | # | Topic | Purpose |
@@ -31,7 +49,7 @@ The bot initiates a friendly, conversational onboarding process to understand ea
 - If user sends `/start` after completion: friendly message, no restart
 - Unrelated messages during onboarding: ignored (no response)
 
-### 2. AI Profile Generation
+### 3. AI Profile Generation
 
 After onboarding, the bot generates a structured personality profile using Grok-3.
 
@@ -58,7 +76,7 @@ After onboarding, the bot generates a structured personality profile using Grok-
 **Fallback:**
 If LLM fails, a basic fallback profile is created to prevent blocking.
 
-### 3. Proactive Messaging
+### 4. Proactive Messaging
 
 The bot initiates conversations without user input, like a friend checking in.
 
@@ -88,7 +106,7 @@ Each message is generated via LLM using:
 - Day number since onboarding
 - Current time context
 
-### 4. Contextual Responses
+### 5. Contextual Responses
 
 When an active user responds to the bot, it generates contextual replies.
 
@@ -105,24 +123,26 @@ When an active user responds to the bot, it generates contextual replies.
 - Never mentions AI, bots, or technology
 - Redirects off-topic conversations gracefully
 
-### 5. State Management
+### 6. State Management
 
 Each user has a tracked state stored in the database.
 
 **States:**
 | State | Description | Behavior |
 |-------|-------------|----------|
+| `LANGUAGE_SELECTION` | Choosing response language | Only process language selection |
 | `ONBOARDING` | Answering questions | Only process as answers |
 | `ACTIVE` | Completed onboarding | Full conversation mode |
 | `INACTIVE` | Blocked bot/left | No messages sent |
 
 **Transitions:**
-- New user → ONBOARDING
+- New user → LANGUAGE_SELECTION
+- Language selected → ONBOARDING
 - Complete Q10 → ACTIVE
 - User blocks bot → INACTIVE
 - User sends message while INACTIVE → Prompt to /start
 
-### 6. Per-User Personalization
+### 7. Per-User Personalization
 
 Every user has completely isolated data:
 - Separate profile
@@ -181,7 +201,8 @@ This enables:
 **User:**
 ```python
 telegram_id: int        # Primary key
-state: UserState        # ONBOARDING, ACTIVE, INACTIVE  
+state: UserState        # LANGUAGE_SELECTION, ONBOARDING, ACTIVE, INACTIVE
+language: UserLanguage  # KAZAKH, RUSSIAN, ENGLISH (nullable)
 current_question_index: int
 username: str           # Optional
 first_name: str         # Optional
@@ -231,9 +252,9 @@ The codebase is designed for future extension:
 2. **Message Queue**: Add Redis/RabbitMQ for high-volume processing
 3. **Analytics**: Add metrics collection on user engagement
 4. **Admin Panel**: Add web UI for monitoring and management
-5. **User Preferences**: Allow users to set quiet hours
-6. **Multi-language**: Add language detection and translation
-7. **Media Messages**: Support images, voice, stickers
+5. **User Preferences**: Allow users to set quiet hours or change language
+6. **Media Messages**: Support images, voice, stickers
+7. **Additional Languages**: Add more language options beyond Kazakh, Russian, English
 
 ## Security Considerations
 
@@ -242,5 +263,6 @@ The codebase is designed for future extension:
 - Non-root user in Docker container
 - Database credentials not exposed
 - Input sanitization for LLM prompts
+
 
 

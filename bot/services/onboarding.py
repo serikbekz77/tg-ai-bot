@@ -8,7 +8,7 @@ from typing import Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from bot.models import User, UserAnswer, UserState
+from bot.models import User, UserAnswer, UserState, UserLanguage
 from bot.config.questions import (
     get_question_text, 
     get_total_questions,
@@ -56,12 +56,12 @@ class OnboardingService:
                 user.first_name = first_name
             return user, False
         
-        # Create new user
+        # Create new user - start with language selection
         user = User(
             telegram_id=telegram_id,
             username=username,
             first_name=first_name,
-            state=UserState.ONBOARDING,
+            state=UserState.LANGUAGE_SELECTION,
             current_question_index=0,
             last_message_at=datetime.utcnow()
         )
@@ -177,6 +177,50 @@ class OnboardingService:
         """Check if user is in active state (completed onboarding)."""
         return user.is_active
     
+    def needs_language_selection(self, user: User) -> bool:
+        """Check if user needs to select language."""
+        return user.state == UserState.LANGUAGE_SELECTION or user.language is None
+    
+    def set_language(self, user: User, language_choice: str) -> Optional[UserLanguage]:
+        """
+        Set user's language preference and transition to onboarding.
+        
+        Args:
+            user: User object
+            language_choice: User's language choice (1, 2, 3, or language name)
+        
+        Returns:
+            UserLanguage enum if successful, None if invalid choice
+        """
+        # Parse language choice
+        language_map = {
+            "1": UserLanguage.KAZAKH,
+            "2": UserLanguage.RUSSIAN,
+            "3": UserLanguage.ENGLISH,
+            "kazakh": UserLanguage.KAZAKH,
+            "russian": UserLanguage.RUSSIAN,
+            "english": UserLanguage.ENGLISH,
+            "қазақ": UserLanguage.KAZAKH,
+            "казахский": UserLanguage.KAZAKH,
+            "русский": UserLanguage.RUSSIAN,
+            "английский": UserLanguage.ENGLISH,
+        }
+        
+        choice_lower = language_choice.strip().lower()
+        language = language_map.get(choice_lower)
+        
+        if not language:
+            return None
+        
+        # Set language and transition to onboarding
+        user.language = language
+        user.state = UserState.ONBOARDING
+        user.current_question_index = 0
+        user.last_message_at = datetime.utcnow()
+        
+        logger.info(f"User {user.telegram_id} selected language: {language.value}")
+        return language
+    
     def get_user_by_telegram_id(self, telegram_id: int) -> Optional[User]:
         """Get user by Telegram ID."""
         return self.session.query(User).filter_by(telegram_id=telegram_id).first()
@@ -195,5 +239,6 @@ class OnboardingService:
         user.profile = None
         
         logger.info(f"Reset onboarding for user {user.telegram_id}")
+
 
 

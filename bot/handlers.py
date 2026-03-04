@@ -18,11 +18,11 @@ from telegram.ext import (
 )
 
 from bot.database import get_db_session
-from bot.models import User, UserState
+from bot.models import User, UserState, UserLanguage
 from bot.services.onboarding import OnboardingService
 from bot.services.profile import ProfileService
 from bot.services.message_generator import MessageGenerator
-from bot.config.questions import get_question_text
+from bot.config.questions import get_question_text, LANGUAGE_SELECTION_MESSAGE
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +76,14 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         )
         
         if is_new:
-            # New user - start onboarding
-            first_question = get_question_text(0)
-            await update.message.reply_text(first_question)
-            logger.info(f"Started onboarding for new user {telegram_id}")
+            # New user - start with language selection
+            await update.message.reply_text(LANGUAGE_SELECTION_MESSAGE)
+            logger.info(f"Started language selection for new user {telegram_id}")
+        
+        elif user.is_language_selection or (user.language is None):
+            # User needs to select language
+            await update.message.reply_text(LANGUAGE_SELECTION_MESSAGE)
+            logger.info(f"Prompted language selection for user {telegram_id}")
         
         elif user.is_onboarding:
             # User was in the middle of onboarding
@@ -142,7 +146,10 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         # Update last message timestamp
         user.last_message_at = datetime.utcnow()
         
-        if user.is_onboarding:
+        if user.is_language_selection or (user.language is None):
+            await handle_language_selection(update, session, user, message_text)
+        
+        elif user.is_onboarding:
             await handle_onboarding_answer(update, session, user, message_text)
         
         elif user.is_active:
@@ -153,6 +160,54 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             await update.message.reply_text(
                 "Hey! Good to hear from you again! Send /start if you want to reconnect. 🙂"
             )
+
+
+async def handle_language_selection(
+    update: Update,
+    session,
+    user: User,
+    message_text: str
+) -> None:
+    """
+    Handle user's language selection.
+    Validates choice and transitions to onboarding.
+    """
+    onboarding = OnboardingService(session)
+    
+    # Try to set language
+    language = onboarding.set_language(user, message_text)
+    
+    if language is None:
+        # Invalid choice - ask again
+        await send_message_with_retry(
+            update,
+            "Пожалуйста, выберите язык, отправив 1, 2 или 3:\n"
+            "Please choose a language by sending 1, 2, or 3:\n"
+            "Тілді таңдау үшін 1, 2 немесе 3 жіберіңіз:\n\n"
+            "1. Қазақша / Kazakh\n"
+            "2. Русский / Russian\n"
+            "3. English"
+        )
+        return
+    
+    # Language selected - get first question in selected language
+    # For now, questions are in English, but we'll translate them via LLM if needed
+    # Or we can add multilingual questions later
+    first_question = get_question_text(0)
+    
+    # Send confirmation and first question
+    confirmation_messages = {
+        UserLanguage.KAZAKH: "Таңдаған тіліңіз: Қазақша. Енді сізбен танысайық! 😊",
+        UserLanguage.RUSSIAN: "Выбранный язык: Русский. Теперь давайте познакомимся! 😊",
+        UserLanguage.ENGLISH: "Selected language: English. Now let's get to know each other! 😊"
+    }
+    
+    confirmation = confirmation_messages.get(language, "Great! Let's get started! 😊")
+    await send_message_with_retry(update, confirmation)
+    await asyncio.sleep(0.5)  # Small delay
+    await send_message_with_retry(update, first_question)
+    
+    logger.info(f"User {user.telegram_id} selected language: {language.value}")
 
 
 async def handle_onboarding_answer(
@@ -225,11 +280,15 @@ async def handle_active_user_message(
     )
     
     if response:
-        await update.message.reply_text(response)
-        logger.info(f"Sent response to active user {user.telegram_id}")
+        success = await send_message_with_retry(update, response)
+        if success:
+            logger.info(f"Sent response to active user {user.telegram_id}")
+        else:
+            logger.warning(f"Failed to send response to user {user.telegram_id} after retries")
     else:
         # Fallback if LLM fails
-        await update.message.reply_text(
+        await send_message_with_retry(
+            update,
             "Sorry, I got a bit distracted there. What were you saying? 🤔"
         )
         logger.warning(f"Failed to generate response for user {user.telegram_id}")

@@ -11,10 +11,11 @@ import requests
 from dotenv import load_dotenv
 
 from bot.config.prompts import (
-    SYSTEM_PROMPT,
+    get_system_prompt,
     format_profile_prompt,
     format_message_prompt,
-    format_response_prompt
+    format_response_prompt,
+    get_language_name
 )
 
 load_dotenv()
@@ -74,7 +75,7 @@ class LLMClient:
                 self.api_url,
                 headers=headers,
                 json=payload,
-                timeout=30
+                timeout=60  # Increased from 30 to 60 seconds for longer LLM responses
             )
             response.raise_for_status()
             
@@ -146,7 +147,8 @@ class LLMClient:
         profile: Dict[str, Any],
         message_type: str,
         day_number: int,
-        time_context: str
+        time_context: str,
+        response_language: Optional[str] = None
     ) -> Optional[str]:
         """
         Generate a proactive message for a user.
@@ -156,14 +158,18 @@ class LLMClient:
             message_type: Type of message (e.g., "morning_greeting")
             day_number: Days since onboarding
             time_context: Time of day context
+            response_language: Language to respond in (kazakh, russian, english)
         
         Returns:
             Message text or None on failure
         """
-        prompt = format_message_prompt(profile, message_type, day_number, time_context)
+        language_name = response_language or "English"
+        prompt = format_message_prompt(profile, message_type, day_number, time_context, language_name)
+        
+        system_prompt = get_system_prompt(language_name)
         
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt}
         ]
         
@@ -180,7 +186,8 @@ class LLMClient:
         profile: Dict[str, Any],
         user_message: str,
         last_bot_message: Optional[str],
-        days_known: int
+        days_known: int,
+        response_language: Optional[str] = None
     ) -> Optional[str]:
         """
         Generate a response to a user's message.
@@ -190,14 +197,18 @@ class LLMClient:
             user_message: What the user just said
             last_bot_message: Bot's previous message (if any)
             days_known: Days since onboarding
+            response_language: Language to respond in (kazakh, russian, english)
         
         Returns:
             Response text or None on failure
         """
-        prompt = format_response_prompt(profile, user_message, last_bot_message, days_known)
+        language_name = response_language or "English"
+        prompt = format_response_prompt(profile, user_message, last_bot_message, days_known, language_name)
+        
+        system_prompt = get_system_prompt(language_name)
         
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt}
         ]
         

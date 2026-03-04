@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from bot.models import User, ScheduledMessage
 from bot.services.llm_client import get_llm_client
+from bot.config.prompts import get_language_name
 
 logger = logging.getLogger(__name__)
 
@@ -86,12 +87,14 @@ class MessageGenerator:
             return None
         
         time_context = self._get_time_context()
+        response_language = get_language_name(user.language)
         
         message = self.llm_client.generate_proactive_message(
             profile=user.profile,
             message_type=message_type,
             day_number=day_number,
-            time_context=time_context
+            time_context=time_context,
+            response_language=response_language
         )
         
         if message:
@@ -121,12 +124,14 @@ class MessageGenerator:
             return None
         
         days_known = self._calculate_days_known(user)
+        response_language = get_language_name(user.language)
         
         response = self.llm_client.generate_response(
             profile=user.profile,
             user_message=user_message,
             last_bot_message=last_bot_message,
-            days_known=days_known
+            days_known=days_known,
+            response_language=response_language
         )
         
         if response:
@@ -214,5 +219,6 @@ class MessageGenerator:
         )
         
         return last_message.message_content if last_message else None
+
 
 

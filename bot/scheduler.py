@@ -217,3 +217,4 @@ async def run_scheduler_once(bot_token: str) -> None:
     await scheduler.process_scheduled_messages()
 
 
+
